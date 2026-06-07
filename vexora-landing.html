@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vexora — AI-Powered Investment Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #080d1a;
+      --bg-surface: #0d1526;
+      --bg-card:    rgba(255,255,255,0.04);
+      --border:     rgba(255,255,255,0.08);
+      --border-glow:rgba(245,158,11,0.35);
+      --fg:         #F8FAFC;
+      --fg-muted:   #94A3B8;
+      --primary:    #F59E0B;
+      --primary-lt: #FCD34D;
+      --accent:     #8B5CF6;
+      --accent-lt:  #A78BFA;
+      --radius:     16px;
+      --radius-sm:  8px;
+      --radius-pill:999px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── Ambient blobs ── */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.18;
+      animation: blob-drift 18s ease-in-out infinite alternate;
+    }
+    .blob-1 { width: 600px; height: 600px; background: #8B5CF6; top: -150px; left: -200px; animation-delay: 0s; }
+    .blob-2 { width: 500px; height: 500px; background: #F59E0B; top: 30%; right: -200px; animation-delay: -6s; }
+    .blob-3 { width: 400px; height: 400px; background: #3B82F6; bottom: 10%; left: 20%; animation-delay: -12s; }
+
+    @keyframes blob-drift {
+      0%   { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 30px) scale(1.08); }
+    }
+
+    /* ── Layout helpers ── */
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    section { position: relative; z-index: 1; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      background: rgba(8,13,26,0.72);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; max-width: 1160px; margin: 0 auto; padding: 0 24px;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; color: var(--fg);
+      text-decoration: none;
+    }
+    .logo-mark {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex; align-items: center; justify-content: center;
+    }
+    .logo-mark svg { width: 18px; height: 18px; }
+    .nav-links { display: flex; gap: 32px; list-style: none; }
+    .nav-links a { color: var(--fg-muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 150ms; }
+    .nav-links a:hover { color: var(--fg); }
+    .nav-cta {
+      background: var(--primary); color: #0F172A;
+      border: none; border-radius: var(--radius-pill); padding: 10px 20px;
+      font-family: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer;
+      transition: background 150ms, transform 150ms;
+    }
+    .nav-cta:hover { background: var(--primary-lt); transform: translateY(-1px); }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+    }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh; display: flex; align-items: center;
+      padding: 120px 0 80px;
+    }
+    .hero-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+    @media (max-width: 900px) {
+      .hero-inner { grid-template-columns: 1fr; text-align: center; }
+      .hero-badge { margin: 0 auto; }
+      .hero-cta-group { justify-content: center; }
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.3);
+      border-radius: var(--radius-pill); padding: 6px 14px;
+      font-size: 0.8rem; font-weight: 600; color: var(--accent-lt);
+      margin-bottom: 24px;
+    }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-lt); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .hero-title {
+      font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 900;
+      line-height: 1.05; letter-spacing: -0.04em;
+      margin-bottom: 20px;
+    }
+    .hero-title .highlight {
+      background: linear-gradient(135deg, var(--primary), var(--primary-lt));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero-sub { font-size: 1.1rem; color: var(--fg-muted); max-width: 480px; margin-bottom: 36px; line-height: 1.7; }
+
+    .hero-cta-group { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #D97706);
+      color: #0F172A; border: none; border-radius: var(--radius-pill);
+      padding: 14px 28px; font-family: inherit; font-size: 1rem; font-weight: 700;
+      cursor: pointer; transition: transform 150ms, box-shadow 150ms;
+      box-shadow: 0 0 30px rgba(245,158,11,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 50px rgba(245,158,11,0.5); }
+    .btn-secondary {
+      background: transparent; color: var(--fg); border: 1px solid var(--border);
+      border-radius: var(--radius-pill); padding: 14px 28px;
+      font-family: inherit; font-size: 1rem; font-weight: 600; cursor: pointer;
+      transition: border-color 150ms, background 150ms;
+    }
+    .btn-secondary:hover { border-color: rgba(255,255,255,0.25); background: rgba(255,255,255,0.04); }
+
+    .hero-social-proof { margin-top: 40px; display: flex; align-items: center; gap: 12px; }
+    .avatars { display: flex; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 2px solid var(--bg); margin-left: -10px;
+      background: linear-gradient(135deg, var(--accent), var(--primary));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 700; color: white;
+    }
+    .avatar:first-child { margin-left: 0; }
+    .social-text { font-size: 0.85rem; color: var(--fg-muted); }
+    .social-text strong { color: var(--fg); }
+
+    /* ── HERO CARD / MOCK DASHBOARD ── */
+    .hero-visual { position: relative; }
+    .dashboard-mock {
+      background: var(--bg-card);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 24px; padding: 24px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+    }
+    .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .dash-title { font-size: 0.8rem; font-weight: 600; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .dash-badge { background: rgba(34,197,94,0.15); color: #4ADE80; border-radius: var(--radius-pill); padding: 4px 10px; font-size: 0.75rem; font-weight: 700; }
+    .portfolio-value { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.04em; margin-bottom: 4px; }
+    .portfolio-change { font-size: 0.85rem; color: #4ADE80; font-weight: 600; margin-bottom: 24px; }
+
+    /* Mini chart */
+    .chart-wrap { margin-bottom: 20px; overflow: hidden; border-radius: 12px; }
+    .chart-svg { width: 100%; height: 100px; display: block; }
+
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .dash-metric {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px;
+    }
+    .metric-label { font-size: 0.7rem; color: var(--fg-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .metric-val { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.03em; }
+    .metric-val.up { color: #4ADE80; }
+    .metric-val.down { color: #F87171; }
+
+    .asset-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border); }
+    .asset-info { display: flex; align-items: center; gap: 10px; }
+    .asset-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; }
+    .asset-icon.aapl { background: rgba(245,158,11,0.15); color: var(--primary); }
+    .asset-icon.nvda { background: rgba(139,92,246,0.15); color: var(--accent-lt); }
+    .asset-icon.msft { background: rgba(59,130,246,0.15); color: #60A5FA; }
+    .asset-name { font-size: 0.85rem; font-weight: 700; }
+    .asset-sub { font-size: 0.7rem; color: var(--fg-muted); }
+    .asset-right { text-align: right; }
+    .asset-price { font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .asset-delta { font-size: 0.7rem; font-weight: 600; }
+    .pos { color: #4ADE80; }
+    .neg { color: #F87171; }
+
+    .ai-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.25);
+      border-radius: 10px; padding: 10px 14px; margin-top: 14px;
+    }
+    .ai-icon { width: 24px; height: 24px; border-radius: 6px; background: linear-gradient(135deg, var(--accent), var(--primary)); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ai-text { font-size: 0.78rem; color: var(--fg-muted); line-height: 1.4; }
+    .ai-text strong { color: var(--fg); }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      padding: 40px 0;
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+    @media (max-width: 768px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat { text-align: center; }
+    .stat-num { font-size: 2.5rem; font-weight: 900; letter-spacing: -0.04em; background: linear-gradient(135deg, var(--primary), var(--primary-lt)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .stat-label { font-size: 0.875rem; color: var(--fg-muted); margin-top: 4px; }
+
+    /* ── SECTION HEADER ── */
+    .section-header { text-align: center; margin-bottom: 60px; }
+    .section-tag {
+      display: inline-block;
+      background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.25);
+      color: var(--primary); border-radius: var(--radius-pill); padding: 5px 14px;
+      font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      margin-bottom: 16px;
+    }
+    .section-title { font-size: clamp(1.8rem, 4vw, 2.75rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 16px; }
+    .section-sub { font-size: 1rem; color: var(--fg-muted); max-width: 560px; margin: 0 auto; }
+
+    /* ── FEATURES ── */
+    .features { padding: 100px 0; }
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    @media (max-width: 900px) { .features-grid { grid-template-columns: 1fr; } }
+    @media (min-width: 640px) and (max-width: 900px) { .features-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .feature-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 20px; padding: 32px;
+      transition: border-color 250ms, transform 250ms, box-shadow 250ms;
+      cursor: default;
+    }
+    .feature-card:hover {
+      border-color: var(--border-glow);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 40px rgba(245,158,11,0.08);
+    }
+    .feature-card.accent-card:hover { border-color: rgba(139,92,246,0.4); box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 40px rgba(139,92,246,0.1); }
+
+    .feature-icon {
+      width: 52px; height: 52px; border-radius: 14px; margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .icon-gold { background: rgba(245,158,11,0.15); }
+    .icon-purple { background: rgba(139,92,246,0.15); }
+    .icon-blue { background: rgba(59,130,246,0.15); }
+    .icon-green { background: rgba(34,197,94,0.15); }
+    .icon-red { background: rgba(239,68,68,0.15); }
+    .icon-cyan { background: rgba(6,182,212,0.15); }
+
+    .feature-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; }
+    .feature-desc { font-size: 0.9rem; color: var(--fg-muted); line-height: 1.7; }
+
+    /* ── HOW IT WORKS ── */
+    .how { padding: 100px 0; }
+    .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; position: relative; }
+    @media (max-width: 768px) { .steps-grid { grid-template-columns: 1fr; } }
+    .steps-grid::before {
+      content: ''; position: absolute; top: 40px; left: 16%; right: 16%; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), var(--border), transparent);
+    }
+    @media (max-width: 768px) { .steps-grid::before { display: none; } }
+
+    .step { text-align: center; padding: 0 16px; }
+    .step-num {
+      width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 24px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      backdrop-filter: blur(16px); display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 900; position: relative;
+    }
+    .step-num::after {
+      content: attr(data-n);
+      position: absolute; top: -6px; right: -6px;
+      width: 22px; height: 22px; border-radius: 50%; background: var(--primary);
+      color: #0F172A; font-size: 0.7rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+    .step-desc { font-size: 0.875rem; color: var(--fg-muted); line-height: 1.7; }
+
+    /* ── TESTIMONIALS ── */
+    .testimonials { padding: 100px 0; }
+    .testi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    @media (max-width: 768px) { .testi-grid { grid-template-columns: 1fr; } }
+    @media (min-width: 640px) and (max-width: 768px) { .testi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .testi-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-radius: 20px; padding: 28px;
+      transition: border-color 200ms;
+    }
+    .testi-card:hover { border-color: rgba(255,255,255,0.14); }
+    .stars { color: var(--primary); font-size: 0.85rem; margin-bottom: 14px; letter-spacing: 2px; }
+    .testi-text { font-size: 0.9rem; color: var(--fg-muted); line-height: 1.75; margin-bottom: 20px; font-style: italic; }
+    .testi-author { display: flex; align-items: center; gap: 10px; }
+    .testi-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; color: white; flex-shrink: 0; }
+    .testi-name { font-size: 0.875rem; font-weight: 700; }
+    .testi-role { font-size: 0.75rem; color: var(--fg-muted); }
+
+    /* ── WAITLIST ── */
+    .waitlist { padding: 120px 0; }
+    .waitlist-box {
+      max-width: 680px; margin: 0 auto; text-align: center;
+      background: var(--bg-card);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border); border-radius: 28px; padding: 64px 48px;
+      box-shadow: 0 40px 100px rgba(0,0,0,0.5);
+      position: relative; overflow: hidden;
+    }
+    .waitlist-box::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(245,158,11,0.6), transparent);
+    }
+    .waitlist-box::after {
+      content: ''; position: absolute; top: -80px; left: 50%; transform: translateX(-50%);
+      width: 300px; height: 300px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(245,158,11,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .waitlist-tag { display: inline-flex; align-items: center; gap: 6px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.25); color: var(--primary); border-radius: var(--radius-pill); padding: 5px 14px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 20px; }
+    .waitlist-count { font-size: 0.85rem; color: var(--fg-muted); margin-bottom: 32px; }
+    .waitlist-count strong { color: var(--primary); }
+
+    .form-group { display: flex; gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 560px) { .form-group { flex-direction: column; } }
+
+    .email-input {
+      flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      border-radius: var(--radius-pill); padding: 14px 20px;
+      font-family: inherit; font-size: 0.95rem; color: var(--fg);
+      outline: none; transition: border-color 150ms, box-shadow 150ms;
+    }
+    .email-input::placeholder { color: var(--fg-muted); }
+    .email-input:focus { border-color: rgba(245,158,11,0.5); box-shadow: 0 0 0 3px rgba(245,158,11,0.1); }
+
+    .btn-waitlist {
+      background: linear-gradient(135deg, var(--primary), #D97706);
+      color: #0F172A; border: none; border-radius: var(--radius-pill);
+      padding: 14px 28px; font-family: inherit; font-size: 0.95rem; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+      transition: transform 150ms, box-shadow 150ms;
+      box-shadow: 0 0 24px rgba(245,158,11,0.3);
+    }
+    .btn-waitlist:hover { transform: translateY(-1px); box-shadow: 0 0 40px rgba(245,158,11,0.45); }
+    .btn-waitlist:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+    .form-note { font-size: 0.78rem; color: var(--fg-muted); }
+    .form-note svg { vertical-align: middle; }
+
+    .success-msg { display: none; text-align: center; }
+    .success-icon { font-size: 3rem; margin-bottom: 12px; }
+    .success-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 8px; }
+    .success-sub { font-size: 0.9rem; color: var(--fg-muted); }
+
+    .perks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; text-align: left; }
+    @media (max-width: 560px) { .perks { grid-template-columns: 1fr; } }
+    .perk { display: flex; align-items: flex-start; gap: 10px; }
+    .perk-icon { width: 32px; height: 32px; border-radius: 8px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .perk-text { font-size: 0.82rem; color: var(--fg-muted); }
+    .perk-text strong { color: var(--fg); display: block; margin-bottom: 2px; font-size: 0.85rem; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 48px 0 32px;
+    }
+    .footer-inner {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 24px; margin-bottom: 32px;
+    }
+    .footer-brand { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.03em; }
+    .footer-links { display: flex; gap: 24px; list-style: none; flex-wrap: wrap; }
+    .footer-links a { font-size: 0.85rem; color: var(--fg-muted); text-decoration: none; transition: color 150ms; }
+    .footer-links a:hover { color: var(--fg); }
+    .footer-bottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding-top: 24px; border-top: 1px solid var(--border); }
+    .footer-copy { font-size: 0.8rem; color: var(--fg-muted); }
+    .footer-disclaimer { font-size: 0.75rem; color: var(--fg-muted); opacity: 0.7; max-width: 500px; }
+
+    /* ── ANIMATIONS ── */
+    .fade-up { opacity: 0; transform: translateY(24px); transition: opacity 600ms ease, transform 600ms ease; }
+    .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── COUNTER ── */
+    .counter-num { display: inline-block; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient background blobs -->
+  <div class="blob blob-1" aria-hidden="true"></div>
+  <div class="blob blob-2" aria-hidden="true"></div>
+  <div class="blob blob-3" aria-hidden="true"></div>
+
+  <!-- ── NAVIGATION ── -->
+  <nav role="navigation" aria-label="Főnavigáció">
+    <div class="nav-inner">
+      <a href="#" class="logo" aria-label="Vexora főoldal">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </div>
+        Vexora
+      </a>
+      <ul class="nav-links">
+        <li><a href="#features">Funkciók</a></li>
+        <li><a href="#how">Hogyan működik</a></li>
+        <li><a href="#testimonials">Vélemények</a></li>
+      </ul>
+      <button class="nav-cta" onclick="document.getElementById('waitlist-form').focus()">Korai hozzáférés</button>
+    </div>
+  </nav>
+
+  <!-- ── HERO ── -->
+  <section class="hero" id="home">
+    <div class="container">
+      <div class="hero-inner">
+        <div>
+          <div class="hero-badge">
+            <span class="badge-dot" aria-hidden="true"></span>
+            Hamarosan elérhető · AI-alapú kereskedés
+          </div>
+          <h1 class="hero-title">
+            Fektess be<br />
+            <span class="highlight">mesterséges</span><br />
+            intelligenciával
+          </h1>
+          <p class="hero-sub">
+            A Vexora valós idejű piaci elemzést, AI-vezérelt jelzéseket és automatizált portfólió-optimalizálást nyújt — hogy mindig egy lépéssel a piac előtt járj.
+          </p>
+          <div class="hero-cta-group">
+            <button class="btn-primary" onclick="document.querySelector('.email-input').focus(); document.getElementById('waitlist').scrollIntoView({behavior:'smooth'})">
+              Csatlakozz a várólistához
+            </button>
+            <button class="btn-secondary" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">
+              Hogyan működik?
+            </button>
+          </div>
+          <div class="hero-social-proof" role="img" aria-label="Több mint 3800 befektető már csatlakozott">
+            <div class="avatars" aria-hidden="true">
+              <div class="avatar">BK</div>
+              <div class="avatar">MN</div>
+              <div class="avatar">SV</div>
+              <div class="avatar">TF</div>
+              <div class="avatar">+</div>
+            </div>
+            <p class="social-text"><strong>3 800+</strong> befektető már feliratkozott</p>
+          </div>
+        </div>
+
+        <!-- Mini dashboard mock -->
+        <div class="hero-visual fade-up">
+          <div class="dashboard-mock" role="img" aria-label="Vexora portfólió dashboard előnézet">
+            <div class="dash-header">
+              <span class="dash-title">Portfólió összesítő</span>
+              <span class="dash-badge">● Élő</span>
+            </div>
+            <div class="portfolio-value">$127 430</div>
+            <div class="portfolio-change">▲ +8 240 (+6.91%) ma</div>
+            <div class="chart-wrap" aria-hidden="true">
+              <svg class="chart-svg" viewBox="0 0 400 100" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.3"/>
+                    <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <path d="M0,85 C30,80 50,70 80,60 C110,50 130,55 160,40 C190,25 210,30 240,20 C270,10 300,18 330,12 C360,6 380,8 400,5" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M0,85 C30,80 50,70 80,60 C110,50 130,55 160,40 C190,25 210,30 240,20 C270,10 300,18 330,12 C360,6 380,8 400,5 L400,100 L0,100 Z" fill="url(#chartGrad)"/>
+              </svg>
+            </div>
+            <div class="dash-grid">
+              <div class="dash-metric">
+                <div class="metric-label">Napi P&amp;L</div>
+                <div class="metric-val up">+$8 240</div>
+              </div>
+              <div class="dash-metric">
+                <div class="metric-label">AI Jelzések</div>
+                <div class="metric-val" style="color:var(--accent-lt)">12 aktív</div>
+              </div>
+            </div>
+            <div class="asset-row">
+              <div class="asset-info">
+                <div class="asset-icon aapl">AAPL</div>
+                <div><div class="asset-name">Apple</div><div class="asset-sub">48 részvény</div></div>
+              </div>
+              <div class="asset-right">
+                <div class="asset-price">$193.42</div>
+                <div class="asset-delta pos">+2.14%</div>
+              </div>
+            </div>
+            <div class="asset-row">
+              <div class="asset-info">
+                <div class="asset-icon nvda">NVDA</div>
+                <div><div class="asset-name">NVIDIA</div><div class="asset-sub">12 részvény</div></div>
+              </div>
+              <div class="asset-right">
+                <div class="asset-price">$875.10</div>
+                <div class="asset-delta pos">+4.87%</div>
+              </div>
+            </div>
+            <div class="asset-row">
+              <div class="asset-info">
+                <div class="asset-icon msft">MSFT</div>
+                <div><div class="asset-name">Microsoft</div><div class="asset-sub">25 részvény</div></div>
+              </div>
+              <div class="asset-right">
+                <div class="asset-price">$415.32</div>
+                <div class="asset-delta neg">-0.43%</div>
+              </div>
+            </div>
+            <div class="ai-badge">
+              <div class="ai-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+                </svg>
+              </div>
+              <div class="ai-text"><strong>AI jelzés:</strong> NVDA kitörési jelet mutat — vételi ajánlás 87% konfidenciával.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── STATS BAR ── -->
+  <section class="stats-bar" aria-label="Kulcsmutatók">
+    <div class="container">
+      <div class="stats-grid">
+        <div class="stat fade-up">
+          <div class="stat-num" data-target="3800" data-suffix="+">3 800+</div>
+          <div class="stat-label">Feliratkozott befektető</div>
+        </div>
+        <div class="stat fade-up">
+          <div class="stat-num">87%</div>
+          <div class="stat-label">AI jelzés pontossága</div>
+        </div>
+        <div class="stat fade-up">
+          <div class="stat-num">$2.4M</div>
+          <div class="stat-label">Elemzett tőke (béta)</div>
+        </div>
+        <div class="stat fade-up">
+          <div class="stat-num">&lt;50ms</div>
+          <div class="stat-label">Valós idejű adatkésés</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FEATURES ── -->
+  <section class="features" id="features" aria-labelledby="features-heading">
+    <div class="container">
+      <div class="section-header fade-up">
+        <div class="section-tag">Funkciók</div>
+        <h2 class="section-title" id="features-heading">Minden, amire egy okos befektetőnek szüksége van</h2>
+        <p class="section-sub">Profi szintű eszközök, amelyek korábban csak intézményi befektetők számára voltak elérhetők.</p>
+      </div>
+      <div class="features-grid">
+
+        <div class="feature-card fade-up">
+          <div class="feature-icon icon-gold" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <h3 class="feature-title">Valós idejű piaci adatok</h3>
+          <p class="feature-desc">50ms alatti adatfeldolgozás több ezer részvényre, kriptóra és devizapárra. Soha ne maradj le egy mozgásról sem.</p>
+        </div>
+
+        <div class="feature-card accent-card fade-up">
+          <div class="feature-icon icon-purple" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <h3 class="feature-title">AI kereskedési jelzések</h3>
+          <p class="feature-desc">A modellünk több mint 200 technikai és fundamentális mutatót elemez, és 87%-os pontossággal generál vételi/eladási jelzéseket.</p>
+        </div>
+
+        <div class="feature-card fade-up">
+          <div class="feature-icon icon-blue" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+          </div>
+          <h3 class="feature-title">Portfólió-optimalizálás</h3>
+          <p class="feature-desc">Automatikus kockázat-elemzés és diverzifikációs javaslatok, amelyek az egyéni kockázattűrésedre vannak szabva.</p>
+        </div>
+
+        <div class="feature-card fade-up">
+          <div class="feature-icon icon-green" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
+            </svg>
+          </div>
+          <h3 class="feature-title">Backtesting motor</h3>
+          <p class="feature-desc">Teszteld a stratégiádat 10 év historikus adaton, mielőtt valódi tőkét kockáztatnál. Exportálható riportokkal.</p>
+        </div>
+
+        <div class="feature-card fade-up">
+          <div class="feature-icon icon-red" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <h3 class="feature-title">Kockázati riasztások</h3>
+          <p class="feature-desc">Azonnali push-értesítések, ha a portfóliód kitettsége meghaladja a beállított kockázati küszöböt. Éjjel-nappal.</p>
+        </div>
+
+        <div class="feature-card accent-card fade-up">
+          <div class="feature-icon icon-cyan" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </div>
+          <h3 class="feature-title">AI befektetési asszisztens</h3>
+          <p class="feature-desc">Kérdezd meg az AI-t bármilyen befektetési döntésről, és kapsz adatvezérelt elemzést másodpercek alatt, természetes nyelven.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── HOW IT WORKS ── -->
+  <section class="how" id="how" aria-labelledby="how-heading">
+    <div class="container">
+      <div class="section-header fade-up">
+        <div class="section-tag">Folyamat</div>
+        <h2 class="section-title" id="how-heading">Három lépés a okosabb befektetéshez</h2>
+        <p class="section-sub">Indulj el percek alatt, nem hetek alatt.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step fade-up">
+          <div class="step-num" data-n="1" aria-label="1. lépés">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <h3 class="step-title">Regisztrálj & állítsd be a profilodat</h3>
+          <p class="step-desc">Mondd meg a kockázatvállalási hajlandóságodat, befektetési céljaidat és tapasztalati szintedet. Az AI ehhez igazítja az ajánlásait.</p>
+        </div>
+        <div class="step fade-up">
+          <div class="step-num" data-n="2" aria-label="2. lépés">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+          </div>
+          <h3 class="step-title">Kösd össze bróker-fiókod</h3>
+          <p class="step-desc">Biztonságos API-integráción keresztül kapcsolódj a meglévő brókeredhez. Vexora soha nem kereskedik a beleegyezésed nélkül.</p>
+        </div>
+        <div class="step fade-up">
+          <div class="step-num" data-n="3" aria-label="3. lépés">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
+            </svg>
+          </div>
+          <h3 class="step-title">Kapj jelzéseket & kereskedj</h3>
+          <p class="step-desc">Az AI folyamatosan figyeli a piacot és riaszt, amikor lehetőség adódik. Te döntesz, mikor és hogyan cselekszel.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── TESTIMONIALS ── -->
+  <section class="testimonials" id="testimonials" aria-labelledby="testi-heading">
+    <div class="container">
+      <div class="section-header fade-up">
+        <div class="section-tag">Vélemények</div>
+        <h2 class="section-title" id="testi-heading">Mit mondanak béta-tesztelőink?</h2>
+        <p class="section-sub">Valódi vélemények azoktól, akik már kipróbálták a platformot.</p>
+      </div>
+      <div class="testi-grid">
+
+        <div class="testi-card fade-up">
+          <div class="stars" aria-label="5 csillag">★★★★★</div>
+          <p class="testi-text">"A Vexora AI jelzései alapján 3 hónap alatt 23%-os hozamot értem el. Korábban csak találgattam — most adatokra alapozok."</p>
+          <div class="testi-author">
+            <div class="testi-avatar" style="background:linear-gradient(135deg,#F59E0B,#D97706)" aria-hidden="true">KP</div>
+            <div>
+              <div class="testi-name">Kovács Péter</div>
+              <div class="testi-role">Magánbefektető · Budapest</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="testi-card fade-up">
+          <div class="stars" aria-label="5 csillag">★★★★★</div>
+          <p class="testi-text">"Pénzügyi elemzőként is lenyűgöz, milyen gyorsan dolgozza fel a rendszer az adatokat. A backtesting funkció különösen hasznos."</p>
+          <div class="testi-author">
+            <div class="testi-avatar" style="background:linear-gradient(135deg,#8B5CF6,#6D28D9)" aria-hidden="true">SN</div>
+            <div>
+              <div class="testi-name">Szabó Nikolett</div>
+              <div class="testi-role">Pénzügyi elemző · Győr</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="testi-card fade-up">
+          <div class="stars" aria-label="5 csillag">★★★★★</div>
+          <p class="testi-text">"Kezdőként féltem a tőzsdétől. A Vexora AI asszisztense magyarul, érthetően magyarázza el a döntéseket. Végre nem érzem magam elveszettnek."</p>
+          <div class="testi-author">
+            <div class="testi-avatar" style="background:linear-gradient(135deg,#3B82F6,#1D4ED8)" aria-hidden="true">TM</div>
+            <div>
+              <div class="testi-name">Tóth Márton</div>
+              <div class="testi-role">Kezdő befektető · Debrecen</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── WAITLIST ── -->
+  <section class="waitlist" id="waitlist" aria-labelledby="waitlist-heading">
+    <div class="container">
+      <div class="waitlist-box fade-up">
+        <div id="waitlist-form-wrap">
+          <div class="waitlist-tag">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+            Korlátozott béta hozzáférés
+          </div>
+          <h2 class="section-title" id="waitlist-heading" style="margin-bottom:12px">Légy az elsők között!</h2>
+          <p class="waitlist-count">Már <strong id="wl-count">3 847</strong> befektető vár. Csatlakozz és kapj <strong>3 hónapos prémium hozzáférést ingyen</strong>.</p>
+
+          <form class="form-group" id="waitlistForm" onsubmit="handleSubmit(event)" novalidate>
+            <label for="waitlist-email" class="sr-only">E-mail cím</label>
+            <input
+              type="email"
+              id="waitlist-email"
+              class="email-input"
+              placeholder="nev@pelda.hu"
+              autocomplete="email"
+              required
+              aria-required="true"
+              aria-describedby="form-note"
+            />
+            <button type="submit" class="btn-waitlist" id="submit-btn">
+              Csatlakozom
+            </button>
+          </form>
+          <p class="form-note" id="form-note">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Nem osztjuk meg az adataidat. Bármikor leiratkozhatsz.
+          </p>
+
+          <div class="perks">
+            <div class="perk">
+              <div class="perk-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              </div>
+              <div class="perk-text"><strong>3 hó prémium ingyen</strong>Teljes funkcionalitás, korlátlan jelzésekkel.</div>
+            </div>
+            <div class="perk">
+              <div class="perk-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <div class="perk-text"><strong>Zárt közösség</strong>Exkluzív Discord szerver tapasztalt befektetőkkel.</div>
+            </div>
+            <div class="perk">
+              <div class="perk-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
+              <div class="perk-text"><strong>Korai ár rögzítve</strong>Az alapítói ár életfogytig érvényes marad.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Success state -->
+        <div class="success-msg" id="success-msg" role="status" aria-live="polite">
+          <div class="success-icon" aria-hidden="true">🎉</div>
+          <h3 class="success-title">Feliratkoztál!</h3>
+          <p class="success-sub">Hamarosan küldünk egy megerősítő e-mailt. Köszönjük, hogy velünk tartasz — <strong>a Vexora csapata</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ── -->
+  <footer role="contentinfo">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">Vexora</div>
+        <ul class="footer-links">
+          <li><a href="#">Adatvédelem</a></li>
+          <li><a href="#">ÁSZF</a></li>
+          <li><a href="#">Kapcsolat</a></li>
+          <li><a href="#">Blog</a></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-copy">© 2026 Vexora Kft. Minden jog fenntartva.</p>
+        <p class="footer-disclaimer">A platform által nyújtott információk kizárólag tájékoztató jellegűek, és nem minősülnek befektetési tanácsnak. A befektetések kockázattal járnak.</p>
+      </div>
+    </div>
+  </footer>
+
+  <style>.sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0; }</style>
+
+  <script>
+    // ── Intersection Observer for fade-up animations ──
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('visible'), i * 80);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+    // ── Waitlist counter (live feel) ──
+    let count = 3847;
+    setInterval(() => {
+      if (Math.random() > 0.6) {
+        count += Math.floor(Math.random() * 3) + 1;
+        const el = document.getElementById('wl-count');
+        if (el) el.textContent = count.toLocaleString('hu-HU');
+      }
+    }, 7000);
+
+    // ── Form submission ──
+    function handleSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('waitlist-email');
+      const btn = document.getElementById('submit-btn');
+
+      if (!input.value || !input.validity.valid) {
+        input.focus();
+        input.style.borderColor = 'rgba(239,68,68,0.6)';
+        input.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.12)';
+        setTimeout(() => {
+          input.style.borderColor = '';
+          input.style.boxShadow = '';
+        }, 2500);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Feldolgozás...';
+
+      // Simulate API call
+      setTimeout(() => {
+        document.getElementById('waitlist-form-wrap').style.display = 'none';
+        const success = document.getElementById('success-msg');
+        success.style.display = 'block';
+
+        // increment counter
+        count += 1;
+        const el = document.getElementById('wl-count');
+        if (el) el.textContent = count.toLocaleString('hu-HU');
+      }, 1200);
+    }
+
+    // ── Smooth nav link behavior ──
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        const target = document.querySelector(a.getAttribute('href'));
+        if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+      });
+    });
+
+    // ── prefers-reduced-motion ──
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.blob').forEach(b => b.style.animation = 'none');
+      document.querySelectorAll('.fade-up').forEach(el => {
+        el.style.opacity = 1;
+        el.style.transform = 'none';
+        el.classList.add('visible');
+      });
+    }
+  </script>
+</body>
+</html>
